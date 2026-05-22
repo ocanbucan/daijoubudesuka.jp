@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f7f5f0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>大丈夫ですか — Daijoubu Desu Ka?</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400&family=Noto+Sans+JP:wght@300;400&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:     #f7f5f0;
+      --text:   #1a1a18;
+      --muted:  #7a7a72;
+      --accent: #9b2d22;
+      --line:   rgba(26,26,24,0.10);
+      --line-s: rgba(26,26,24,0.18);
+      --white:  #ffffff;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Noto Serif JP', serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── LANG TOGGLE ── */
+    #lang-toggle {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 100;
+      display: flex;
+      border: 1px solid var(--line-s);
+      border-radius: 1px;
+      overflow: hidden;
+      background: var(--white);
+    }
+    #lang-toggle button {
+      background: none;
+      border: none;
+      padding: 6px 11px;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      color: var(--muted);
+      font-family: 'Noto Sans JP', sans-serif;
+      transition: background 0.18s, color 0.18s;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      min-height: 32px;
+    }
+    #lang-toggle button.active {
+      background: var(--text);
+      color: var(--white);
+    }
+
+    /* ── PROGRESS BAR ── */
+    #progress-bar {
+      position: fixed;
+      top: 0; left: 0;
+      height: 2px;
+      background: var(--text);
+      width: 0%;
+      transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+      z-index: 200;
+    }
+
+    /* ── MAIN WRAPPER ── */
+    #app {
+      min-height: 100vh;
+      min-height: 100dvh; /* dynamic viewport for mobile browsers */
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 72px 24px 56px;
+    }
+
+    /* ── CARD ── */
+    .card {
+      width: 100%;
+      max-width: 600px;
+      animation: fadeUp 0.65s cubic-bezier(0.4,0,0.2,1) both;
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── QUESTION ── */
+    .question-body {
+      font-size: clamp(17px, 3.8vw, 25px);
+      font-weight: 300;
+      line-height: 1.8;
+      letter-spacing: 0.02em;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+    .question-tag {
+      display: inline-block;
+      margin-top: 14px;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(19px, 4.2vw, 27px);
+      font-style: italic;
+      font-weight: 300;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+    }
+
+    /* ── YES WARNING ── */
+    .yes-warning {
+      display: none;
+      margin-top: 20px;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: clamp(11px, 2.4vw, 13px);
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      line-height: 1.7;
+    }
+    .yes-warning.visible {
+      display: block;
+      animation: fadeIn 0.4s ease both;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── DIVIDER ── */
+    .divider {
+      width: 32px;
+      height: 1px;
+      background: var(--line);
+      margin: 32px 0;
+    }
+
+    /* ── BUTTONS ── */
+    .btn-group {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      padding: 14px 36px;
+      border: 1px solid var(--line-s);
+      background: none;
+      cursor: pointer;
+      border-radius: 1px;
+      transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.15s;
+      text-transform: uppercase;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      /* minimum tap target */
+      min-height: 48px;
+      min-width: 80px;
+    }
+    .btn:active { transform: scale(0.97); }
+
+    /* はい / Yes — soluk, geri planda */
+    .btn.yes {
+      color: var(--muted);
+      border-color: var(--line);
+    }
+    .btn.yes:hover {
+      border-color: var(--muted);
+      color: var(--text);
+    }
+
+    /* いいえ / No — belirgin, öne çıkan */
+    .btn.no {
+      color: var(--text);
+      border-color: var(--text);
+    }
+    .btn.no:hover {
+      background: var(--text);
+      color: var(--white);
+    }
+
+    /* ── SHAKE ── */
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      15%      { transform: translateX(-8px) rotate(-0.4deg); }
+      30%      { transform: translateX(8px)  rotate(0.4deg); }
+      45%      { transform: translateX(-6px); }
+      60%      { transform: translateX(6px); }
+      75%      { transform: translateX(-3px); }
+      90%      { transform: translateX(3px); }
+    }
+    .shake { animation: shake 0.55s ease both; }
+
+    /* ── YES OVERLAY ── */
+    #yes-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(155,45,34,0.06);
+      z-index: 50;
+      pointer-events: none;
+    }
+    @keyframes flashOverlay {
+      0%,100% { opacity: 0; }
+      30%      { opacity: 1; }
+    }
+    #yes-overlay.flash {
+      display: block;
+      animation: flashOverlay 0.6s ease both;
+    }
+
+    /* ── FINAL ── */
+    .final-card { max-width: 620px; }
+
+    .final-question {
+      font-size: clamp(19px, 4.2vw, 27px);
+      font-weight: 300;
+      line-height: 1.75;
+      letter-spacing: 0.02em;
+      margin-bottom: 12px;
+    }
+    .final-tag {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(21px, 4.8vw, 31px);
+      font-style: italic;
+      color: var(--accent);
+    }
+    .final-subtitle {
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: clamp(13px, 2.8vw, 15px);
+      letter-spacing: 0.06em;
+      color: var(--text);
+      margin: 30px 0 26px;
+      font-weight: 400;
+    }
+    .final-body {
+      font-size: clamp(14px, 2.4vw, 16px);
+      line-height: 1.95;
+      color: var(--muted);
+      font-weight: 300;
+      margin-bottom: 20px;
+    }
+    .final-cta {
+      margin-top: 44px;
+      padding-top: 32px;
+      border-top: 1px solid var(--line);
+    }
+    .final-cta a {
+      display: inline-block;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      padding: 14px 32px;
+      border: 1px solid var(--text);
+      color: var(--text);
+      text-decoration: none;
+      transition: background 0.22s, color 0.22s;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      min-height: 48px;
+      display: inline-flex;
+      align-items: center;
+    }
+    .final-cta a:hover {
+      background: var(--text);
+      color: var(--white);
+    }
+
+    .final-restart {
+      margin-top: 24px;
+      display: block;
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 8px 0;
+      opacity: 0.55;
+      transition: opacity 0.2s;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      min-height: 36px;
+    }
+    .final-restart:hover { opacity: 1; }
+    footer {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      text-align: center;
+      padding: 12px 24px calc(12px + env(safe-area-inset-bottom));
+      font-family: 'Noto Sans JP', sans-serif;
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      color: var(--line-s);
+      background: var(--bg);
+    }
+
+    /* ── MOBILE ── */
+    @media (max-width: 480px) {
+      #app { padding: 64px 18px 52px; }
+      .btn { padding: 13px 22px; font-size: 11px; letter-spacing: 0.14em; }
+      .btn-group { gap: 10px; }
+      #lang-toggle { top: 14px; right: 14px; }
+      #lang-toggle button { padding: 5px 9px; font-size: 9px; }
+      .final-cta a { padding: 13px 24px; font-size: 10px; }
+    }
+
+    /* Very small screens */
+    @media (max-width: 360px) {
+      .btn { padding: 12px 18px; min-width: 70px; }
+      .question-body { font-size: 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="progress-bar"></div>
+<div id="yes-overlay"></div>
+
+<div id="lang-toggle">
+  <button id="btn-ja" class="active" onclick="setLang('ja')">日本語</button>
+  <button id="btn-en" onclick="setLang('en')">en</button>
+</div>
+
+<div id="app"></div>
+
+<footer>大丈夫ですか — daijoubu desu ka</footer>
+
+<script>
+const TEXT = {
+  ja: {
+    tag: "大丈夫ですか？",
+    yes: "はい",
+    no: "いいえ",
+    yesWarning: "本当にそれが正しいと思いますか？",
+    questions: [
+      { text: "道を歩いていて、何の理由もなく猫を蹴ること…",                                                                                 warning: "本当にそれが正しいと思いますか？" },
+      { text: "怖さで震えている犬を見て、何もせずに通り過ぎること…",                                                                         warning: "本当にそれが正しいと思いますか？" },
+      { text: "自分の家で一緒に暮らし、あなたを信頼している生き物を傷つけること…",                                                           warning: "本当にそれが正しいと思いますか？" },
+      { text: "ただ遊びのために、亀を踏み潰して殺すこと…",                                                                                   warning: "本当にそれが正しいと思いますか？" },
+      { text: "守られるべき、無力な赤ちゃんを傷つけること…",                                                                                 warning: "本当にそれが正しいと思いますか？" },
+      { text: "生き物が殺されながら上げる叫び声を、聞こえないふりをすること…",                                                               warning: "本当にそれが正しいと思いますか？" },
+      { text: "ある生き物が生きる権利を、ただ私たちにとってどれだけ可愛く見えるかで決めること…",                                             warning: "本当にそれが正しいと思いますか？" },
+      { text: "猫や犬を「愛しい友」として守りながら、他の動物を「食べ物」として見ることを当たり前にすること…",                               warning: "本当にそれが正しいと思いますか？" },
+      { text: "生きることと愛されること以外に何も望まない生き物から、息吹を奪うこと…",                                                       warning: "本当にそれが正しいと思いますか？" },
+      { text: "豊かで健康的でおいしい植物性の代替品があるにもかかわらず、ある生き物の命を奪うこと…",                                         warning: "本当にそれが正しいと思いますか？" },
+      { text: "ほんの数分の味覚や習慣のために、動物が生涯閉じ込められること…",                                                               warning: "本当にそれが正しいと思いますか？" },
+      { text: "自分では殺したくないと思う動物が、自分のお金で他者によって生涯閉じ込められ、殺されること…",                                   warning: "本当にそれが正しいと思いますか？" },
+    ],
+    finalQ: "それでも、毎日何十億もの動物が組織的に搾取され、殺されていることは本当に…",
+    finals: [
+      // tier 0: yesCount < total/3
+      {
+        subtitle: "あなたはすでに、答えを知っています。",
+        bodies: [
+          "ここまで来るあいだに与えたすべての答えが、あなたの心の奥深くに正義と慈悲が宿っていることを証明しています。猫の痛みと牛の痛みに、犬の生きたいという意志と鶏の生きたいという意志に、何ら違いはありません。すべての生き物が感じ、恐れ、そしてただ生きることを望んでいます——私たちと同じように。",
+          "社会は私たちに、ある動物は愛し、ある動物は食べるよう教えてきました。しかし、この矛盾を続ける必要はありません。彼らを殺すことも、搾取することも、皿の上に乗せることも、本当は必要ではないのです。",
+          "この不正義の共犯者であることを拒み、慈悲を選ぶことができます。生かすことを選んでください。ヴィーガンになりましょう。",
+        ]
+      },
+      // tier 1: total/3 <= yesCount < total*2/3
+      {
+        subtitle: "心の中では、すでに答えを知っています。",
+        bodies: [
+          "いくつかの生き物が傷つくことには断固として反対しながら、ある習慣については「問題ない」と感じるのは、とても自然なことです。なぜなら社会は幼い頃から、動物を「愛でるもの」と「消費するもの」に分けることを教えてきたからです。",
+          "しかしこれは、あなたが思いやりのない人間だということではありません。ただ文化的な習慣が心と矛盾していることに気づくための、素晴らしい機会です。この矛盾を超えることは、動物たちのためにも、あなた自身のためにも、素晴らしい発見の旅の始まりとなるでしょう。",
+          "この矛盾を続ける必要はありません。彼らを殺すことも、搾取することも、皿の上に乗せることも、本当は必要ではないのです。この不正義の共犯者であることを拒み、慈悲を選ぶことができます。生かすことを選んでください。ヴィーガンになりましょう。",
+        ]
+      },
+      // tier 2: yesCount >= total*2/3
+      {
+        subtitle: "あなたは本当のことを知っています。",
+        bodies: [
+          "このテストの多くの質問に「大丈夫です」と答えました。習慣や味覚、あるいは快適さを守ろうとするとき、心が防衛的になり壁を作るのは、とても人間的な防衛メカニズムです。",
+          "しかし今、あなたは画面の前に一人でいます。誰かに何かを証明する必要はありません。現実の場面では、傷つきやすい生き物が苦しむことを本当には容認しないほどの、深い思いやりをあなたが持っていることを私たちは知っています。",
+          "動物を殺すことも、搾取することも、皿の上に乗せることも、本当は必要ではないのです。この不正義の共犯者であることを拒み、慈悲を選ぶことができます。生かすことを選んでください。ヴィーガンになりましょう。",
+        ]
+      },
+    ],
+    finalLink: "動物の権利とヴィーガニズムについてもっと知るにはこちらをクリック",
+    finalLinkUrl: "https://ocanbucan.github.io/veganguide.jp/",
+    restart: "もう一度はじめる",
+  },
+  en: {
+    tag: "Daijoubu Desu Ka?",
+    yes: "Yes",
+    no: "No",
+    yesWarning: "Do you truly believe this is right?",
+    questions: [
+      { text: "Walking down the street and kicking a cat for no reason at all…",                                                                           warning: "Do you truly believe this is right?" },
+      { text: "Seeing a dog trembling with fear and walking past without doing anything…",                                                                  warning: "Do you truly believe this is right?" },
+      { text: "Hurting a living being who lives with you and trusts you…",                                                                                  warning: "Do you truly believe this is right?" },
+      { text: "Crushing a turtle to death just for the fun of it…",                                                                                        warning: "Do you truly believe this is right?" },
+      { text: "Harming a helpless baby who deserves to be protected…",                                                                                     warning: "Do you truly believe this is right?" },
+      { text: "Pretending not to hear the screams of a living being as it is being killed…",                                                               warning: "Do you truly believe this is right?" },
+      { text: "Deciding whether a living being has the right to live based solely on how cute it looks to us…",                                            warning: "Do you truly believe this is right?" },
+      { text: "Protecting cats and dogs as 'beloved companions' while treating other animals as 'food' and calling it normal…",                            warning: "Do you truly believe this is right?" },
+      { text: "Taking the breath from a living being whose only wish is to live and to be loved…",                                                         warning: "Do you truly believe this is right?" },
+      { text: "Taking a life when rich, healthy and delicious plant-based alternatives exist…",                                                            warning: "Do you truly believe this is right?" },
+      { text: "An animal being imprisoned for life for just a few minutes of taste or habit…",                                                             warning: "Do you truly believe this is right?" },
+      { text: "An animal you would not want to kill yourself being imprisoned for life and slaughtered by others, paid for with your money…",              warning: "Do you truly believe this is right?" },
+    ],
+    finalQ: "Then, the systematic exploitation and killing of billions of animals every single day — is it truly…",
+    finals: [
+      {
+        subtitle: "You already know the answer.",
+        bodies: [
+          "Every answer you gave on the way here proves that deep in your heart, you hold justice and compassion. There is no difference between a cat's pain and a cow's pain, between a dog's will to live and a chicken's will to live. Every living being feels, every one fears, and every one simply wants to live — just like us.",
+          "Society taught us to love some animals and eat others. But we don't have to keep living this contradiction. We don't truly need to kill them, exploit them, or put them on our plates.",
+          "You can refuse to be complicit in this injustice. You can choose compassion. Choose to let them live. Go vegan.",
+        ]
+      },
+      {
+        subtitle: "Somewhere inside, you already know.",
+        bodies: [
+          "It is completely natural to strongly oppose harm to some animals, yet feel that certain habits are 'fine'. Because from a young age, society taught us to divide animals into those we love and those we consume.",
+          "But this doesn't mean you lack compassion — it simply means you have a wonderful opportunity to notice where cultural habits conflict with your heart. Moving beyond this contradiction can be the beginning of a remarkable journey of discovery, for the animals and for yourself.",
+          "We don't have to keep living this contradiction. We don't truly need to kill them, exploit them, or put them on our plates. You can refuse to be complicit in this injustice. You can choose compassion. Choose to let them live. Go vegan.",
+        ]
+      },
+      {
+        subtitle: "You know what is true.",
+        bodies: [
+          "You answered 'Daijoubu' — 'It's fine' — to many of the questions in this test. When we want to protect our habits, our tastes, or our comfort, the mind building defensive walls is a deeply human mechanism.",
+          "But right now, you are alone in front of this screen. You don't need to prove anything to anyone. We know that in real life, you carry a compassion deep enough that you would never truly endorse a vulnerable creature's suffering.",
+          "We don't truly need to kill animals, exploit them, or put them on our plates. You can refuse to be complicit in this injustice. You can choose compassion. Choose to let them live. Go vegan.",
+        ]
+      },
+    ],
+    finalLink: "Click here to learn more about animal rights and veganism",
+    finalLinkUrl: "https://ocanbucan.github.io/veganguide.jp/",
+    restart: "start over",
+  }
+};
+
+let lang        = 'ja';
+let current     = 0;
+let yesCount    = 0;
+let pendingYes  = false;
+
+// TOTAL is derived from the question array — dynamic
+function getTotal() { return TEXT[lang].questions.length; }
+
+function setLang(l) {
+  lang = l;
+  document.documentElement.lang = l === 'ja' ? 'ja' : 'en';
+  document.getElementById('btn-ja').classList.toggle('active', l === 'ja');
+  document.getElementById('btn-en').classList.toggle('active', l === 'en');
+  renderKeepState();
+}
+
+function updateProgress() {
+  const total = getTotal();
+  document.getElementById('progress-bar').style.width = (current / (total + 1) * 100) + '%';
+}
+
+/* Final tier based on dynamic 1/3 and 2/3 thresholds */
+function getFinalTier() {
+  const total = getTotal();
+  if (yesCount < total / 3)        return 0; // few yes
+  if (yesCount < total * 2 / 3)    return 1; // moderate yes
+  return 2;                                   // many yes
+}
+
+function render() {
+  const app = document.getElementById('app');
+  const d = TEXT[lang];
+  const total = getTotal();
+  pendingYes = false;
+
+  if (current < total) {
+    updateProgress();
+    const q = d.questions[current];
+    app.innerHTML = `
+      <div class="card" id="card">
+        <div class="question-body">${q.text}</div>
+        <div class="question-tag">${d.tag}</div>
+        <div class="yes-warning" id="yes-warning">${q.warning}</div>
+        <div class="divider"></div>
+        <div class="btn-group">
+          <button class="btn yes" onclick="handleYes()">${d.yes}</button>
+          <button class="btn no" onclick="handleNo()">${d.no}</button>
+        </div>
+      </div>
+    `;
+  } else {
+    document.getElementById('progress-bar').style.width = '100%';
+    renderFinal();
+  }
+}
+
+function renderKeepState() {
+  const app = document.getElementById('app');
+  const d = TEXT[lang];
+  const total = getTotal();
+  const wasPending = pendingYes;
+
+  if (current < total) {
+    updateProgress();
+    const q = d.questions[current];
+    app.innerHTML = `
+      <div class="card" id="card">
+        <div class="question-body">${q.text}</div>
+        <div class="question-tag">${d.tag}</div>
+        <div class="yes-warning${wasPending ? ' visible' : ''}" id="yes-warning">${q.warning}</div>
+        <div class="divider"></div>
+        <div class="btn-group">
+          <button class="btn yes" onclick="handleYes()">${d.yes}</button>
+          <button class="btn no" onclick="handleNo()">${d.no}</button>
+        </div>
+      </div>
+    `;
+    pendingYes = wasPending;
+  } else {
+    document.getElementById('progress-bar').style.width = '100%';
+    renderFinal();
+  }
+}
+
+function triggerShake() {
+  const card = document.getElementById('card');
+  if (!card) return;
+  card.classList.remove('shake');
+  void card.offsetWidth;
+  card.classList.add('shake');
+  const ov = document.getElementById('yes-overlay');
+  ov.classList.remove('flash');
+  void ov.offsetWidth;
+  ov.classList.add('flash');
+  setTimeout(() => ov.classList.remove('flash'), 650);
+}
+
+function handleYes() {
+  if (!pendingYes) {
+    // First tap: shake + per-question warning — do NOT count yet
+    pendingYes = true;
+    triggerShake();
+    const w = document.getElementById('yes-warning');
+    if (w) {
+      w.textContent = TEXT[lang].questions[current].warning;
+      w.classList.remove('visible');
+      void w.offsetWidth;
+      w.classList.add('visible');
+    }
+  } else {
+    // Second tap: confirmed yes — now count
+    yesCount++;
+    pendingYes = false;
+    current++;
+    render();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+}
+
+function handleNo() {
+  pendingYes = false;
+  current++;
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function restartQuiz() {
+  current    = 0;
+  yesCount   = 0;
+  pendingYes = false;
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function renderFinal() {
+  const app = document.getElementById('app');
+  const d = TEXT[lang];
+  const f = d.finals[getFinalTier()];
+
+  app.innerHTML = `
+    <div class="card final-card" id="card">
+      <div class="final-question">${d.finalQ}</div>
+      <div class="final-tag">${d.tag}</div>
+      <div class="final-subtitle">${f.subtitle}</div>
+      ${f.bodies.map(p => `<p class="final-body">${p}</p>`).join('')}
+      <div class="final-cta">
+        <a href="${d.finalLinkUrl}" target="_blank" rel="noopener">${d.finalLink}</a>
+      </div>
+      <button class="final-restart" onclick="restartQuiz()">${d.restart}</button>
+    </div>
+  `;
+}
+
+render();
+</script>
+</body>
+</html>
